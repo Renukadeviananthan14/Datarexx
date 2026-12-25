@@ -1,0 +1,5 @@
+Bundled third-party software (all MIT licensed):
+- sql.js 1.10.3 (SQLite compiled to JavaScript)
+- Skulpt 1.2.0 (Python in the browser)
+- @supabase/supabase-js 2.45.4
+See each project's repository for the full license text.
