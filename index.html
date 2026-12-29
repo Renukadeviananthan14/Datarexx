@@ -112,6 +112,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 2px}
 .link{border:0;background:none;color:var(--pri);padding:0;text-decoration:underline;font-size:14px}
 .pw{position:relative;display:block}.pw .in{padding-right:44px}.pw button{position:absolute;right:4px;top:8px;height:34px;width:38px;border:0;background:none}
 @media(max-width:820px){.split{grid-template-columns:1fr}.brand{padding:28px}.panel{padding:24px}}
+a{color:var(--pri)}a.lnk{display:inline-block;padding:8px 14px;border-radius:12px;background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff;text-decoration:none;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -138,6 +139,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 2px}
 <label for="obuser">Username</label><input class="in" id="obuser" maxlength="24" autocomplete="username" placeholder="letters, numbers, . _ -">
 <label for="obrole">I am a</label><select class="in" id="obrole"><option>Student</option><option>Data Analyst</option><option>Data Engineer</option><option>Data Scientist</option><option>Software Developer</option><option>Other</option></select>
 <button id="obsave" class="cta">Create profile and start</button><p id="obmsg" aria-live="polite"></p><p style="text-align:center"><button id="obout" class="link">Use a different account</button></p></div></div></section>
+<section id="public" hidden><div class="card"><div id="pubbody"></div><p><a href="./">Practice SQL and Python on Data Quest</a></p></div></section>
 <div id="appwrap" hidden>
 <header><h1><span class="logo">⚔️</span>Data Quest</h1><div class="hbar"><div class="seg" role="group" aria-label="Choose track"><button id="tabSql" class="node on">🗄️ SQL</button><button id="tabPy" class="node">🐍 Python</button><button id="tabDaily" class="node">🏢 Company Qs</button></div><button id="theme" class="ib"></button><button id="snd" class="ib" aria-label="Toggle sound" title="Sound">🔊</button><button id="tabProf" class="avb" aria-label="Profile menu" aria-haspopup="menu" aria-expanded="false" title="Profile">👤</button></div>
 <div id="menu" role="menu" hidden><div id="mhead" class="mut" style="padding:6px 10px;word-break:break-all"></div><button role="menuitem" id="mprof">👤 My profile</button><button role="menuitem" id="madmin" hidden>🛠️ Admin panel</button><button role="menuitem" id="msign">☁️ Sign in or create account</button><button role="menuitem" id="mout" hidden>Sign out (clears this device)</button></div></header>
@@ -190,6 +192,10 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 2px}
 <b>Your output</b><pre class="po" id="pout"></pre><b>🎬 Your variables, animated</b><div id="pviz"></div></div></div>
 <div id="prof" hidden>
 <div class="card"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div id="pav" class="av"></div><div style="flex:1;min-width:180px"><h2 id="pname" style="margin:0"></h2><div class="mut" id="puser"></div><div id="phd"></div><div class="mut" id="pmode" style="font-size:13px"></div></div><div><button id="pout2" hidden>Sign out (clears this device)</button> <button id="pdel" hidden>Delete my cloud data</button></div></div></div>
+<div class="card" id="sharecard" hidden><h2 style="margin-top:0">🔗 Share your profile</h2>
+<label><input type="checkbox" id="spublic"> Make my profile public (name, username, headline, location, link, bio and solve counts; never your email)</label>
+<div id="sbox" hidden><input class="in" id="slink" readonly aria-label="Your profile link"><p><button id="scopy">Copy link</button> <a id="sli" class="lnk" target="_blank" rel="noopener noreferrer">Share on LinkedIn</a></p></div>
+<p id="smsg" class="mut" aria-live="polite"></p></div>
 <div class="card"><h2 style="margin-top:0">📊 Your stats</h2><div id="pstats"></div></div>
 <div class="card"><h2 style="margin-top:0">📝 Basic details</h2>
 <input class="in" id="fname" placeholder="Display name" maxlength="40"><input class="in" id="fuser" placeholder="Username (letters, numbers, . _ -)" maxlength="24"><input class="in" id="fhead" placeholder="Headline, e.g. Data Engineer" maxlength="60"><input class="in" id="floc" placeholder="Location" maxlength="60"><input class="in" id="fgh" placeholder="GitHub or portfolio link" maxlength="100"><textarea class="in" id="fbio" placeholder="About you" maxlength="300" style="min-height:70px"></textarea>
