@@ -180,7 +180,7 @@ const PG={DS:'🧱 Data Structures',DE:'🛠️ Data Engineer',SC:'📊 Data Sci
 let pf='ALL',pc=0,pyState='idle';const pdraft={},SCR=['intro','sqlapp','py','prof','admin','companydaily'];
 const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
 let last='sqlapp';
-function nav(s){if(s==='sqlapp'||s==='py')last=s;SCR.forEach(x=>$(x).hidden=x!==s);const on=s==='intro'?last:s;$('tabSql').className='node'+(on==='sqlapp'?' on':'');$('tabPy').className='node'+(on==='py'?' on':'');$('tabProf').classList.toggle('on',s==='prof');$('tabDaily').classList.toggle('on',s==='companydaily');scrollTo(0,0);if(s==='py'){loadPy();pdraw()}if(s==='prof'){profRender();sbInit().then(profRender)}}
+function nav(s){if(s==='sqlapp'||s==='py')last=s;SCR.forEach(x=>$(x).hidden=x!==s);const on=s==='intro'?last:s;$('tabSql').className='node'+(on==='sqlapp'?' on':'');$('tabPy').className='node'+(on==='py'?' on':'');$('tabProf').classList.toggle('on',s==='prof');$('tabDaily').className='node'+(s==='companydaily'?' on':'');scrollTo(0,0);if(s==='py'){loadPy();pdraw()}if(s==='prof'){profRender();sbInit().then(profRender)}}
 $('tabSql').onclick=()=>nav('sqlapp');$('tabPy').onclick=()=>nav('py');$('helpBtn').onclick=()=>nav('intro');$('helpBack').onclick=()=>nav(last);
 const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function pyExec(code){let out='';Sk.configure({output:t=>out+=t,read:x=>{if(!Sk.builtinFiles||Sk.builtinFiles.files[x]===undefined)throw new Error('File not found: '+x);return Sk.builtinFiles.files[x]},__future__:Sk.python3,execLimit:3000});
@@ -231,20 +231,34 @@ async function pushNow(show){if(!cu||!sb)return;const p=S.profile,m=$('pdmsg');
 try{const{error}=await sb.from('profiles').upsert({id:cu.id,username:p.user||null,display_name:p.name||null,headline:p.head||null,location:p.loc||null,github:p.gh||null,bio:p.bio||null,progress:{stars:S.stars,iq:S.iq||{},ic:S.ic||{},py:S.py||{},pl:S.pl||{},log:S.log},updated_at:new Date().toISOString()});
 if(error)throw error;if(show)m.textContent='Saved to your profile.'}catch(e){if(show)m.textContent=/duplicate|unique/i.test(e.message||'')?'That username is taken.':'Could not save: '+(e.message||e)}}
 async function sbInit(){if(sb||!SB.url||!SB.key)return;try{await loadScript('vendor/supabase.js');sb=supabase.createClient(SB.url,SB.key);sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){recov=true;gate()}});const{data}=await sb.auth.getSession();if(data.session)await onAuth(data.session.user)}catch(e){sb=null}}
-async function onAuth(u){cu=u;const{data}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
+async function onAuth(u){cu=u;const{data}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();isPublic=!!data?.is_public;
 if(data){const r=cleanS(data.progress||{});['stars','iq','ic','py','pl'].forEach(k=>{S[k]=S[k]||{};Object.entries(r[k]||{}).forEach(([a,b])=>S[k][a]=Math.max(S[k][a]||0,b))});
 (r.log||[]).forEach(x=>{if(!S.log.some(y=>y.tr===x.tr&&y.k===x.k))S.log.push(x)});S.log.sort((a,b)=>a.ts-b.ts);const p=S.profile;
 p.name=p.name||cs(data.display_name,40);p.user=p.user||cs(data.username,24).replace(/[^\w.-]/g,'');p.head=p.head||cs(data.headline,60);p.loc=p.loc||cs(data.location,60);p.gh=p.gh||cs(data.github,100);p.bio=p.bio||cs(data.bio,300);p.created=p.created||Date.parse(data.created_at)}
 else S.profile.created=S.profile.created||Date.now();
-save();await pushNow(false);try{draw();qdraw();cdraw();pmap()}catch(e){}profRender();await loadAdminAccess();gate()}
+save();await pushNow(false);try{draw();qdraw();cdraw();pmap()}catch(e){}profRender();await loadAdminAccess();try{cdraw();pmap()}catch(e){}gate()}
 async function auth(up){const m=$('amsg'),e=$('aemail').value.trim(),p=$('apass').value;m.style.color='var(--mut)';if(!e||p.length<8)return m.textContent='Enter an email and a password of at least 8 characters.';if(!SB.url){m.style.color='var(--bad)';return m.textContent='Cloud sign-in is not set up in this preview. Use “Continue as guest” to look around.'}m.textContent='Working…';
 try{await sbInit();if(!sb)throw new Error('Could not reach Supabase.');const r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});if(r.error)throw r.error;
 if(r.data.session){await onAuth(r.data.user);m.textContent=''}else m.textContent='Check your email to confirm your account, then sign in.'}
 catch(x){m.style.color='var(--bad)';m.textContent=(x.message||String(x))+(/fetch|network|reach/i.test(x.message||'')?' Outside connections are blocked inside Claude’s preview; cloud sync works once the app is hosted on your own site.':'')}}
 
-async function signOut(skipPush){if(sb&&cu){if(!skipPush)await pushNow(false);try{await sb.auth.signOut()}catch(e){}}cu=null;S=cleanS({});save();try{draw();qdraw();cdraw();pmap();pdraw()}catch(e){}profRender();gate()}
+async function signOut(skipPush){if(sb&&cu){if(!skipPush)await pushNow(false);try{await sb.auth.signOut()}catch(e){}}cu=null;isAdmin=false;hasPro=false;$('madmin').hidden=true;$('admin').hidden=true;curView='';S=cleanS({});save();try{draw();qdraw();cdraw();pmap();pdraw()}catch(e){}profRender();gate()}
 $('pout2').onclick=()=>signOut(false);
 $('pdsave').onclick=async()=>{const p=S.profile;p.name=$('fname').value.trim();const u=$('fuser').value.trim().replace(/[^\w.-]/g,'').slice(0,24);if(u&&u.length<3)return $('pdmsg').textContent='Username needs 3 to 24 characters.';p.user=u;p.head=$('fhead').value.trim();p.loc=$('floc').value.trim();p.gh=$('fgh').value.trim();p.bio=$('fbio').value.trim();p.created=p.created||Date.now();save();$('pdmsg').textContent='Saved on this device.';profRender();if(cu)await pushNow(true)};
+let isPublic=false;
+const shareUrl=()=>location.origin+location.pathname+'?u='+encodeURIComponent(S.profile.user);
+function shareRender(){const on=!!(cu&&isPublic&&S.profile.user);$('sharecard').hidden=!cu;$('spublic').checked=isPublic;$('sbox').hidden=!on;if(on){$('slink').value=shareUrl();$('sli').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(shareUrl())}}
+$('spublic').onchange=async()=>{const m=$('smsg'),want=$('spublic').checked;m.textContent='Saving…';
+try{if(want&&!S.profile.user)throw new Error('Add a username under Basic details first.');await pushNow(false);const{data,error}=await sb.from('profiles').update({is_public:want}).eq('id',cu.id).select('is_public').single();if(error)throw error;isPublic=data.is_public;m.textContent=isPublic?'Your profile is public.':'Your profile is private.'}catch(e){m.textContent='Could not update: '+(e.message||e)}shareRender()};
+$('scopy').onclick=async()=>{try{await navigator.clipboard.writeText($('slink').value);$('smsg').textContent='Link copied.'}catch(e){$('slink').select();$('smsg').textContent='Press Ctrl+C to copy.'}};
+async function showPublic(user){$('splash').hidden=true;$('public').hidden=false;const el=$('pubbody');el.textContent='Loading profile…';
+try{await loadScript('vendor/supabase.js');const c=supabase.createClient(SB.url,SB.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'dq-public'}});
+const{data:p,error}=await c.rpc('public_profile',{p_username:user});if(error)throw error;
+if(!p){el.textContent='This profile is private or does not exist.';return}
+const name=p.display_name||p.username,link=/^https:\/\//i.test(p.github||'')?`<p><a href="${hx(p.github)}" rel="noopener noreferrer" target="_blank">${hx(p.github)}</a></p>`:'';
+document.title=name+' on Data Quest';
+el.innerHTML=`<div class="av">${hx(name[0].toUpperCase())}</div><h2>${hx(name)}</h2><p class="mut">@${hx(p.username)}</p><p>${hx([p.headline,p.location].filter(Boolean).join(' · '))}</p><p>${hx(p.bio||'')}</p>${link}<ul>${Object.keys(TOT).map(k=>`<li>${TRN[k]}: <b>${Number(p[k])||0}</b> / ${TOT[k]}</li>`).join('')}</ul>`}
+catch(e){el.textContent='Could not load this profile. Try again later.'}}
 function ring(d,t){const r=42,c=2*Math.PI*r,f=c*d/t;return`<svg viewBox="0 0 100 100" width="130" height="130" role="img" aria-label="${d} of ${t} solved"><defs><linearGradient id="rg"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${f} ${c}" transform="rotate(-90 50 50)"><animate attributeName="stroke-dasharray" from="0 ${c}" to="${f} ${c}" dur="1s" fill="freeze"/></circle><text x="50" y="50" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${d}</text><text x="50" y="64" text-anchor="middle" font-size="9" fill="currentColor">of ${t} solved</text></svg>`}
 function profRender(){const p=S.profile,n={sql:Object.keys(S.stars||{}).length,sqlc:Object.keys(S.ic||{}).length,pl:Object.keys(S.pl||{}).length,py:Object.keys(S.py||{}).length};
 const done=n.sql+n.sqlc+n.pl+n.py,tot=TOT.sql+TOT.sqlc+TOT.pl+TOT.py,name=p.name||'Guest';
@@ -258,6 +272,7 @@ const days=Object.keys(m).sort();let best=0,run=0,prev=null;days.forEach(d=>{con
 let cur=0;const q=new Date();q.setHours(0,0,0,0);if(!m[dkey(q)])q.setDate(q.getDate()-1);while(m[dkey(q)]){cur++;q.setDate(q.getDate()-1)}
 const bars=Object.keys(TOT).map(k=>`<div class="bar">${TRN[k]}: <b>${n[k]}</b> / ${TOT[k]}<div><i style="width:${100*n[k]/TOT[k]}%"></i></div></div>`).join('');
 const rec=S.log.slice(-8).reverse().map(x=>`<li>${TRN[x.tr]}: <b>${hx(x.t)}</b> <span class="mut">${new Date(x.ts).toLocaleDateString()}</span></li>`).join('')||'<li class="mut">Nothing yet. Solve a problem and it shows up here.</li>';
+shareRender();
 $('pstats').innerHTML=`<div class="sg"><div>${ring(done,tot)}</div><div style="flex:1;min-width:220px">${bars}</div></div><p>🔥 Current streak <b>${cur}</b> days · Longest <b>${best}</b> · Active days <b>${days.length}</b></p><b>Activity, last 20 weeks</b><div class="heat">${cells}</div><p class="mut" style="font-size:12px">Activity is recorded from the moment you solve a problem.</p><b>Recent solves</b><ul>${rec}</ul>`}
 profRender();
 const menu=$('menu'),mb=$('tabProf');
@@ -300,7 +315,7 @@ async function loadAdminAccess(){
  try{const{data,error}=await sb.from('admins').select('user_id').eq('user_id',cu.id).maybeSingle();isAdmin=!error&&!!data;$('madmin').hidden=!isAdmin}catch(e){isAdmin=false;$('madmin').hidden=true}
 }
 async function showDailyQuestions(){
- $('sqlapp').hidden=true;$('py').hidden=true;$('prof').hidden=true;$('admin').hidden=true;$('companydaily').hidden=false;
+ nav('companydaily');
  const el=$('dailyquestions');el.innerHTML='<p class="mut">Loading questions…</p>';
  if(sb){const{data:cfg}=await sb.from('subscription_settings').select('*').eq('id',1).maybeSingle();if(cfg){$('planoffer').innerHTML=`<h3>${hx(cfg.offer_title||'Data Quest Pro')}</h3><p><b>₹${Number(cfg.monthly_price_inr).toFixed(0)} / month</b></p><p>${hx(cfg.offer_description||'Unlock the complete question library.')}</p>${cfg.offer_active?'<p class="mut">Current offer available.</p>':''}<p class="mut">Payment verification and activation are handled by the administrator.</p>`}}
 
@@ -311,9 +326,10 @@ async function showDailyQuestions(){
 }
 async function adminLoad(){
  if(!isAdmin||!sb)return;
- $('sqlapp').hidden=true;$('py').hidden=true;$('prof').hidden=true;$('companydaily').hidden=true;$('admin').hidden=false;
+ if($('admin').hidden)nav('admin');
+ if(!$('aqdate').value)$('aqdate').value=dkey(new Date());
  const{data:ov,error:oe}=await sb.rpc('admin_overview');
- $('admstats').innerHTML=oe?`<p class="mut">${hx(oe.message)} — run admin-setup.sql.</p>`:Object.entries(ov||{}).filter(([k,v])=>typeof v==='number').map(([k,v])=>`<div class="card"><b>${hx(k)}</b><div style="font-size:26px">${v}</div></div>`).join('');
+ $('admstats').innerHTML=oe?`<p class="mut">${hx(oe.message)} — run admin-setup.sql.</p>`:Object.entries(ov||{}).filter(([k,v])=>typeof v==='number').map(([k,v])=>`<div class="card"><b>${hx({users:'Total users',new7:'New in 7 days',active7:'Active in 7 days',sql:'SQL levels solved',sqlc:'SQL challenges solved',pl:'Python levels solved',py:'Python questions solved'}[k]||k)}</b><div style="font-size:26px">${v}</div></div>`).join('');
  const{data:users,error}=await sb.rpc('admin_list_users',{p_search:$('adsearch').value||'',p_limit:50,p_offset:0});
  $('adusers').innerHTML=error?`<p>${hx(error.message)}</p>`:`<table><thead><tr><th>User</th><th>Email</th><th>Joined</th><th>Admin</th><th>Subscription</th></tr></thead><tbody>${(users?.rows||[]).map(u=>`<tr><td>${hx(u.display_name||u.username||'—')}</td><td>${hx(u.email||'')}</td><td>${hx((u.created_at||'').slice(0,10))}</td><td>${u.is_admin?'Yes':'No'}</td><td><button data-subgrant='${u.id}'>Grant 1 month</button> <button data-subcancel='${u.id}'>Deactivate</button></td></tr>`).join('')}</tbody></table>`;
  const{data:subs, error:se}=await sb.rpc('admin_list_subscriptions');
@@ -323,14 +339,16 @@ async function adminLoad(){
  const{data:offer}=await sb.from('subscription_settings').select('*').eq('id',1).maybeSingle();
  if(offer){$('aprice').value=offer.monthly_price_inr;$('aoffer').value=offer.offer_title||'';$('aofferd').value=offer.offer_description||'';$('aofferactive').value=String(offer.offer_active)}
 }
-$('madmin').onclick=adminLoad;
+$('madmin').onclick=()=>{menuOpen(false);adminLoad()};
+$('adsearch').onkeydown=e=>{if(e.key==='Enter')adminLoad()};
 $('adrefresh').onclick=adminLoad;
 $('adusers').onclick=async e=>{const b=e.target.closest('[data-subgrant]');if(b&&isAdmin){if(!confirm('Activate/extend this user subscription for one month? Verify payment before confirming.'))return;const{error}=await sb.rpc('admin_set_subscription',{p_user:b.dataset.subgrant,p_status:'active',p_payment_reference:'Admin verified'});if(error)alert(error.message);else adminLoad();return}const d=e.target.closest('[data-subcancel]');if(d&&isAdmin){if(!confirm('Deactivate this subscription?'))return;const{error}=await sb.rpc('admin_set_subscription',{p_user:d.dataset.subcancel,p_status:'inactive',p_payment_reference:null});if(error)alert(error.message);else adminLoad()}};
-$('aqpublish').onclick=async()=>{const msg=$('aqmsg');if(!isAdmin||!sb)return;const payload={title:$('aqtitle').value.trim(),body:$('aqbody').value.trim(),company:$('aqcompany').value.trim(),company_logo:$('aqlogo').value.trim()||null,track:$('aqtrack').value,publish_date:$('aqdate').value||new Date().toISOString().slice(0,10),is_published:true,created_by:cu.id};if(!payload.title||!payload.body||!payload.company)return msg.textContent='Add a title, question and company.';const{error}=await sb.from('interview_questions').insert(payload);msg.textContent=error?error.message:'Question published.';if(!error){$('aqtitle').value='';$('aqbody').value='';$('aqcompany').value='';$('aqlogo').value='';adminLoad()}};
+$('aqpublish').onclick=async()=>{const msg=$('aqmsg');if(!isAdmin||!sb)return;const payload={title:$('aqtitle').value.trim(),body:$('aqbody').value.trim(),company:$('aqcompany').value.trim(),company_logo:$('aqlogo').value.trim()||null,track:$('aqtrack').value,publish_date:$('aqdate').value||dkey(new Date()),is_published:true,created_by:cu.id};if(!payload.title||!payload.body||!payload.company)return msg.textContent='Add a title, question and company.';const{error}=await sb.from('interview_questions').insert(payload);msg.textContent=error?error.message:'Question published.';if(!error){$('aqtitle').value='';$('aqbody').value='';$('aqcompany').value='';$('aqlogo').value='';adminLoad()}};
 $('aqlist').onclick=async e=>{const b=e.target.closest('[data-qdel]');if(!b||!isAdmin)return;if(!confirm('Delete this question?'))return;const{error}=await sb.from('interview_questions').delete().eq('id',b.dataset.qdel);if(error)alert(error.message);else adminLoad()};
 $('aoffersave').onclick=async()=>{if(!isAdmin||!sb)return;const msg=$('aoffermsg');const{error}=await sb.from('subscription_settings').upsert({id:1,monthly_price_inr:Math.max(1,Number($('aprice').value)||10),offer_title:$('aoffer').value,offer_description:$('aofferd').value,offer_active:$('aofferactive').value==='true',updated_at:new Date().toISOString()});msg.textContent=error?error.message:'Subscription price and offer saved.'};
 $('tabDaily').onclick=showDailyQuestions;
-(async()=>{if(SB.url)await Promise.race([sbInit(),new Promise(r=>setTimeout(r,8000))]);gate()})();
+const pubUser=new URLSearchParams(location.search).get('u');
+(async()=>{if(pubUser&&SB.url)return showPublic(pubUser);if(SB.url)await Promise.race([sbInit(),new Promise(r=>setTimeout(r,8000))]);gate()})();
 draw();
 if(window.initSqlJs)initSqlJs().then(s=>{SQL=s;const d=db();$('tables').innerHTML=['heroes','quests'].map(t=>`<h2>${t}</h2><div class="scroll">${table(d.exec('SELECT * FROM '+t)[0])}</div>`).join('');d.close();$('run').disabled=false;$('run').textContent='⚡ Cast query'}).catch(()=>{$('msg').textContent='The SQL engine failed to start. Reload the page.'});
 else $('msg').textContent='The SQL engine did not load. Check your connection and reload.';
