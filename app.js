@@ -181,7 +181,7 @@ let pf='ALL',pc=0,pyState='idle';const pdraft={},SCR=['intro','sqlapp','py','pro
 const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
 let last='sqlapp';
 function nav(s){if(s==='sqlapp'||s==='py')last=s;SCR.forEach(x=>$(x).hidden=x!==s);const on=s==='intro'?last:s;$('tabSql').className='node'+(on==='sqlapp'?' on':'');$('tabPy').className='node'+(on==='py'?' on':'');$('tabProf').classList.toggle('on',s==='prof');$('tabDaily').className='node'+(s==='companydaily'?' on':'');scrollTo(0,0);if(s==='py'){loadPy();pdraw()}if(s==='prof'){profRender();sbInit().then(profRender)}}
-$('tabSql').onclick=()=>nav('sqlapp');$('tabPy').onclick=()=>nav('py');$('helpBtn').onclick=()=>nav('intro');$('helpBack').onclick=()=>nav(last);
+$('tabSql').onclick=()=>nav('sqlapp');$('tabPy').onclick=()=>nav('py');$('helpBack').onclick=()=>nav(last);
 const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
 async function pyExec(code){let out='';Sk.configure({output:t=>out+=t,read:x=>{if(!Sk.builtinFiles||Sk.builtinFiles.files[x]===undefined)throw new Error('File not found: '+x);return Sk.builtinFiles.files[x]},__future__:Sk.python3,execLimit:3000});
 const mod=await Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code,true));return{out,mod}}
@@ -256,7 +256,7 @@ try{await loadScript('vendor/supabase.js');const c=supabase.createClient(SB.url,
 const{data:p,error}=await c.rpc('public_profile',{p_username:user});if(error)throw error;
 if(!p){el.textContent='This profile is private or does not exist.';return}
 const name=p.display_name||p.username,link=/^https:\/\//i.test(p.github||'')?`<p><a href="${hx(p.github)}" rel="noopener noreferrer" target="_blank">${hx(p.github)}</a></p>`:'';
-document.title=name+' on Data Quest';
+document.title=name+' on Datarexx';
 el.innerHTML=`<div class="av">${hx(name[0].toUpperCase())}</div><h2>${hx(name)}</h2><p class="mut">@${hx(p.username)}</p><p>${hx([p.headline,p.location].filter(Boolean).join(' · '))}</p><p>${hx(p.bio||'')}</p>${link}<ul>${Object.keys(TOT).map(k=>`<li>${TRN[k]}: <b>${Number(p[k])||0}</b> / ${TOT[k]}</li>`).join('')}</ul>`}
 catch(e){el.textContent='Could not load this profile. Try again later.'}}
 function ring(d,t){const r=42,c=2*Math.PI*r,f=c*d/t;return`<svg viewBox="0 0 100 100" width="130" height="130" role="img" aria-label="${d} of ${t} solved"><defs><linearGradient id="rg"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${f} ${c}" transform="rotate(-90 50 50)"><animate attributeName="stroke-dasharray" from="0 ${c}" to="${f} ${c}" dur="1s" fill="freeze"/></circle><text x="50" y="50" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">${d}</text><text x="50" y="64" text-anchor="middle" font-size="9" fill="currentColor">of ${t} solved</text></svg>`}
@@ -307,7 +307,7 @@ if(cu){try{const{error}=await upsertProfile();if(error)throw error}catch(e){S.pr
 save();profRender();gate()};
 $('obout').onclick=()=>{if(cu)signOut(false);else{guest=false;gate()}};
 
-// Data Quest additions: GitHub-only OAuth, company question feed and admin controls.
+//Datarexx additions: GitHub-only OAuth, company question feed and admin controls.
 let isAdmin=false,hasPro=false;
 async function loadAdminAccess(){
  if(!cu||!sb)return;
@@ -317,7 +317,7 @@ async function loadAdminAccess(){
 async function showDailyQuestions(){
  nav('companydaily');
  const el=$('dailyquestions');el.innerHTML='<p class="mut">Loading questions…</p>';
- if(sb){const{data:cfg}=await sb.from('subscription_settings').select('*').eq('id',1).maybeSingle();if(cfg){$('planoffer').innerHTML=`<h3>${hx(cfg.offer_title||'Data Quest Pro')}</h3><p><b>₹${Number(cfg.monthly_price_inr).toFixed(0)} / month</b></p><p>${hx(cfg.offer_description||'Unlock the complete question library.')}</p>${cfg.offer_active?'<p class="mut">Current offer available.</p>':''}<p class="mut">Payment verification and activation are handled by the administrator.</p>`}}
+ if(sb){const{data:cfg}=await sb.from('subscription_settings').select('*').eq('id',1).maybeSingle();if(cfg){$('planoffer').innerHTML=`<h3>${hx(cfg.offer_title||'Datarexx Pro')}</h3><p><b>₹${Number(cfg.monthly_price_inr).toFixed(0)} / month</b></p><p>${hx(cfg.offer_description||'Unlock the complete question library.')}</p>${cfg.offer_active?'<p class="mut">Current offer available.</p>':''}<p class="mut">Payment verification and activation are handled by the administrator.</p>`}}
 
  if(!sb){el.textContent='Sign in and configure Supabase to load company questions.';return}
  const{data,error}=await sb.from('interview_questions').select('*').eq('is_published',true).order('publish_date',{ascending:false}).limit(100);
